@@ -12,53 +12,29 @@ Agda 輸入法, 碼錶取材於 `agda-input.el`,
 
 ## Use with other schemas
 
-參考 `rime-latex` 以實現如何將 `rime-agda-input` 結合其他輸入方案使用.
-
-下面是一個結合 `rime-latex` 以及 `rime-agda-input` 使用的例子.
-
-`default.custom.yaml` (我自己使用的) [可以參考這裏](https://github.com/Godalin/RimeConfig)來詳細瞭解如何結合符號輸入法到已有輸入法, 或者基於符號輸入法構造新的輸入法:
+以下用自然碼雙拼示範如何同時使用 [rime-latex](https://github.com/shenlebantongying/rime_latex) 與 rime-agda-input。
+安裝兩個方案後，將以下設定合併到 `double_pinyin.custom.yaml` 的 `patch` 中。
+完整的個人配置可以參考 [RimeConfig](https://github.com/Godalin/RimeConfig)。
 
 ```yaml
-# 一個優秀的雙拼輸入法: 西文 + 中文默認西文標點
-
-# 支持 LaTeX 公式快捷輸入, etc.
-# 支持 agda-input 公式輸入, 因爲這套方案很優雅.
-# 從此需要習慣使用 enter 鍵入當前的英文內容. 把它設置成 tab 就更好了.
-# 用輸入的鍵碼而非對應的全拼: 這個需要修改.
-
 patch:
-  schema/name: 自然碼雙拼⟨魔改⟩
-  # 依赖于 rime-latex 以及 rime-agda
   schema/dependencies/+:
     - latex
     - agda_input
 
-  # 默認英文標點符號
-  switches/@0/reset: 0
-  switches/@3/reset: 1
-
-  # 設置 LaTeX 輸入結合雙拼輸入 (應當製作一個新的輸入法)
   # 把反斜槓 `\` 加入字母表
   speller/alphabet: zyxwvutsrqponmlkjihgfedcba\
   speller/delimiter: "'"
   speller/auto_select: true
 
-  # 並且在標點階段處理, 這樣的話就可以處理全角和半角, 不用忍受奇怪的候選了
-  # punctuator/half_shape:
-  #   "\\": ["\\"]
-  # punctuator/full_shape:
-  #   "\\": ["、", "＼"]
-
   engine/+:
-    # 加入 latex 的碼錶, 如果我想加入自己的碼錶, 我就應該在這裏加上
-    # 以及 Agda 輸入法 (現已加入全家桶)
     translators/+:
       - table_translator@latex
       - table_translator@agda_input
 
   recognizer/patterns/+:
-    # 將下面的模式都映射到 symbol tag, 並且啓用下面的兩張表去查對應的符號
-    symbol: "^\\\\(\\D|(\\\\\\d))+$"
+    # 上下標接受一位數字，其他數字保留作選字鍵或用反斜槓引入。
+    symbol: '^\\([_^][0-9]|(\D|\\\d)+)$'
 
   latex:
     tag: symbol
@@ -83,10 +59,19 @@ patch:
     tips: "[Agda]"
 ```
 
-爲了保留所有需要用到數字的符號, 把 `\d` 都轉換成了 `\\d`.
-然後, 需要配置一下 `agda_input` 的拼寫運算以啓用上述轉化:
+### 上下標與數字選字
 
-`agda_input.custom.yaml`:
+在中文模式下，`\_` 或 `\^` 後的第一個數字會直接參與編碼，無須再加反斜槓。
+例如，輸入 `\_2` 後按 `1`，即可選取第一個候選字 ₂。
+
+| 輸入 | 選字後 | 來源 |
+| --- | --- | --- |
+| `\_2` | ₂ | LaTeX |
+| `\^2` | ² | LaTeX |
+| `\b\5` | 𝟝 | Agda |
+
+其他含數字的編碼仍用反斜槓區分數字與選字鍵。例如，輸入 `\b\5` 後按 `1` 選取第一個候選字。
+若要使用這種寫法，請在 `agda_input.custom.yaml` 中加入以下設定。若要保留 LaTeX 的舊寫法（例如 `\_\2`），在 `latex.custom.yaml` 中也加入同一段。
 
 ```yaml
 patch:
@@ -94,13 +79,7 @@ patch:
     - derive/(\d)/\\$1
 ```
 
-這樣就可以用到數字鍵位了. 舉例:
-
-```
-爲了打 𝟝, 可以輸入 \b\5, 會轉化成 \b5, 此時只有一個候選, 按 1 不會增加鍵入碼的長度, 而是會選擇 𝟝.
-```
-
-非常地好用.
+儲存後重新部署 Rime。
 
 ## Installation
 
